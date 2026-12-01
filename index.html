@@ -34,6 +34,27 @@ h1{font-size:30px;letter-spacing:-1px;margin:28px 0 5px}h2{font-size:18px;margin
 <form class="lookup" id="minerForm"><input class="input" id="address" maxlength="128" autocomplete="off" placeholder="Bitcoin payout address (bc1…, 1…, or 3…)" aria-label="Bitcoin payout address"><button class="btn" type="submit">Look up miner</button></form>
 <div id="minerStatus" class="status">No address searched yet.</div><div id="minerResult"></div>
 </div></div>
+
+<div class="section" id="multiPool">
+  <h2>Multi-pool connection center</h2>
+  <div class="card">
+    <p class="small">Choose a mining pool to see its official website and connection setup status. Public pool rankings below come from Mempool.space; they show blocks attributed to pools, not your personal miner account.</p>
+    <label class="label" for="poolSelect">Select your mining pool</label>
+    <select class="input" id="poolSelect" style="margin-top:7px">
+      <option value="f2pool">F2Pool</option><option value="antpool">AntPool</option>
+      <option value="viabtc">ViaBTC</option><option value="braiins">Braiins Pool</option>
+      <option value="luxor">Luxor</option><option value="foundryusa">Foundry USA</option>
+      <option value="ocean">OCEAN</option><option value="binance">Binance Pool</option>
+      <option value="solopool">SoloPool.eu</option>
+    </select>
+    <div id="poolInfo" class="notice" style="margin-top:12px">Select a pool to view its official connection page.</div>
+    <p class="small" style="margin-top:12px"><b>Connection status:</b> Not connected. This page currently provides pool discovery and public network data. Personal hashrate, worker and payout data require each pool's supported account API and a secure server-side integration. Do not paste pool passwords, API secrets or access tokens into this website.</p>
+  </div>
+  <div class="section"><div class="row"><h2>Known Bitcoin mining pools</h2><button class="btn secondary" id="poolRankRefresh" type="button">Refresh rankings</button></div>
+    <div class="card"><div id="poolRankStatus" class="status">Loading pool rankings…</div><div id="poolRankTable" class="small"></div></div>
+  </div>
+</div>
+
 <div class="section"><div class="notice"><b>Important:</b> This is a live-data MVP, not a mining service. It does not mine Bitcoin, hold funds, estimate guaranteed earnings, or connect to every mining pool. Personal miner results only exist if the address has activity on SoloPool BTC. No customer accounts, subscriptions, or payment processing are included yet.</div></div>
 <div class="footer">Data sources: <a href="https://solopool.eu/api-docs" target="_blank" rel="noopener">SoloPool public API documentation</a> and <a href="https://mempool.space/docs/api/rest" target="_blank" rel="noopener">mempool.space API documentation</a>. Requests are made from this browser and subject to provider availability, rate limits, and browser access policies. Last updated: <span id="updated">—</span>.</div>
 </main>
@@ -59,4 +80,21 @@ try{const d=await getJSON(SOLO+'/miner/'+encodeURIComponent(a));$('minerStatus')
 const workers=Array.isArray(d.workers)?d.workers:[];$('minerResult').innerHTML=`<div class="grid" style="margin-top:14px"><div class="card"><div class="label">Current hashrate</div><div class="metric">${d.hashrate??'—'}</div></div><div class="card"><div class="label">24-hour hashrate</div><div class="metric">${d.hashrate_24h??'—'}</div></div><div class="card"><div class="label">Valid shares</div><div class="metric">${d.shares_valid===undefined?'—':fmt(d.shares_valid)}</div></div><div class="card"><div class="label">Invalid shares</div><div class="metric">${d.shares_invalid===undefined?'—':fmt(d.shares_invalid)}</div></div><div class="card"><div class="label">Blocks found</div><div class="metric">${d.blocks_found??'—'}</div></div><div class="card"><div class="label">Pool luck</div><div class="metric">${d.luck??'—'}</div></div><div class="card wide"><div class="label">Last share</div><div style="margin-top:7px">${d.last_share?new Date(d.last_share*1000).toLocaleString()+' (local time)':'—'}</div></div><div class="card wide"><div class="label">Connected since</div><div style="margin-top:7px">${d.connected_since?new Date(d.connected_since*1000).toLocaleString():'—'}</div></div></div><div class="card" style="margin-top:12px"><b>Workers (${workers.length})</b>${workers.length?'<table><thead><tr><th>Name</th><th>Hashrate</th><th>Status</th></tr></thead><tbody>'+workers.map(w=>`<tr><td>${String(w.name??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</td><td>${w.hashrate??'—'}</td><td>${w.status??'—'}</td></tr>`).join('')+'</tbody></table>':'<p class="small">No worker details returned.</p>'}</div>`}
 catch(err){$('minerStatus').textContent=err.message.includes('404')?'No miner found for this address on SoloPool BTC. It may not have mined on this pool.':('Lookup failed: '+err.message);$('minerStatus').className='status bad'}})
 loadPublic();
+
+const POOL_DIRECTORY={
+ f2pool:{name:'F2Pool',url:'https://www.f2pool.com/'},
+ antpool:{name:'AntPool',url:'https://www.antpool.com/'},
+ viabtc:{name:'ViaBTC',url:'https://www.viabtc.com/'},
+ braiins:{name:'Braiins Pool',url:'https://pool.braiins.com/'},
+ luxor:{name:'Luxor',url:'https://luxor.tech/'},
+ foundryusa:{name:'Foundry USA',url:'https://foundrydigital.com/'},
+ ocean:{name:'OCEAN',url:'https://ocean.xyz/'},
+ binance:{name:'Binance Pool',url:'https://pool.binance.com/'},
+ solopool:{name:'SoloPool.eu',url:'https://solopool.eu/'}
+};
+function showPoolInfo(){const p=POOL_DIRECTORY[$('poolSelect').value];$('poolInfo').innerHTML='<b>'+p.name+'</b><br><a href="'+p.url+'" target="_blank" rel="noopener">Open official pool website</a><br><span class="small">Use the pool website to create or access your mining account. MinePilot account linking is not active until its secure backend connector is deployed.</span>'}
+$('poolSelect').addEventListener('change',showPoolInfo);showPoolInfo();
+async function loadPoolRankings(){const st=$('poolRankStatus'),out=$('poolRankTable');st.textContent='Loading public pool rankings…';try{const d=await getJSON(MEM+'/v1/mining/pools/1w');const rows=Array.isArray(d.pools)?d.pools:[];if(!rows.length)throw new Error('No pool list returned');out.innerHTML='<table><thead><tr><th>Rank</th><th>Pool</th><th>Blocks (7 days)</th></tr></thead><tbody>'+rows.slice(0,20).map(p=>'<tr><td>'+String(p.rank??'—')+'</td><td>'+String(p.name??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</td><td>'+String(p.blockCount??'—')+'</td></tr>').join('')+'</tbody></table>';st.textContent='Public pool rankings loaded from Mempool.space. These are network observations, not connected customer accounts.';st.className='status good'}catch(e){st.textContent='Could not load pool rankings: '+e.message;st.className='status bad'}}
+$('poolRankRefresh').addEventListener('click',loadPoolRankings);loadPoolRankings();
+
 </script></body></html>
