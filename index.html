@@ -97,4 +97,61 @@ $('poolSelect').addEventListener('change',showPoolInfo);showPoolInfo();
 async function loadPoolRankings(){const st=$('poolRankStatus'),out=$('poolRankTable');st.textContent='Loading public pool rankings…';try{const d=await getJSON(MEM+'/v1/mining/pools/1w');const rows=Array.isArray(d.pools)?d.pools:[];if(!rows.length)throw new Error('No pool list returned');out.innerHTML='<table><thead><tr><th>Rank</th><th>Pool</th><th>Blocks (7 days)</th></tr></thead><tbody>'+rows.slice(0,20).map(p=>'<tr><td>'+String(p.rank??'—')+'</td><td>'+String(p.name??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</td><td>'+String(p.blockCount??'—')+'</td></tr>').join('')+'</tbody></table>';st.textContent='Public pool rankings loaded from Mempool.space. These are network observations, not connected customer accounts.';st.className='status good'}catch(e){st.textContent='Could not load pool rankings: '+e.message;st.className='status bad'}}
 $('poolRankRefresh').addEventListener('click',loadPoolRankings);loadPoolRankings();
 
-</script></body></html>
+</script>
+<!-- MinePilot BTC - Supabase connection -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = ""axpjweyyfanxucksezil
+  const SUPABASE_KEY = "";sb_publishable_0wCnyrEzlODyQ1glp9vWHg_R8sVla9K
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  // Register a new MinePilot BTC user
+  async function registerUser(email, password) {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("Registration submitted! Check your email to verify your account.");
+    return data;
+  }
+
+  // Log in an existing user
+  async function loginUser(email, password) {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("Welcome to MinePilot BTC!");
+    return data;
+  }
+
+  // Log out
+  async function logoutUser() {
+    const { error } = await supabaseClient.auth.signOut();
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("You have logged out.");
+  }
+</script>
+</body></html>
