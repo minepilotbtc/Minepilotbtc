@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>MinePilot BTC</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f30;--muted:#91a2b8;--text:#eef4fb;--accent:#f4a62a;--line:#26364c;--green:#38c995;--red:#ff7373}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#101d30,#080e18 55%);font:15px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
+main{max-width:1040px;margin:auto;padding:22px 16px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:23px;font-weight:800;letter-spacing:-.7px}.brand b{color:var(--accent)}.sub,.muted{color:var(--muted)}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;font-size:12px;color:var(--muted)}
+h1{font-size:30px;letter-spacing:-1px;margin:28px 0 5px}h2{font-size:18px;margin:0 0 14px}.section{margin-top:26px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:rgba(20,31,48,.94);border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.metric{font-size:24px;font-weight:750;margin-top:8px;overflow-wrap:anywhere}.label{color:var(--muted);font-size:12px}.wide{grid-column:span 2}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.btn{background:var(--accent);border:0;border-radius:10px;padding:10px 14px;font-weight:750;color:#201507;cursor:pointer}.btn.secondary{background:#26364c;color:var(--text);border:1px solid #3b4d64}.input{background:#0c1523;color:var(--text);border:1px solid #34465e;border-radius:10px;padding:11px 12px;width:100%;min-width:0}.lookup{display:flex;gap:9px;margin-top:12px}.lookup .input{flex:1}.status{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.good{color:var(--green)}.bad{color:var(--red)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.small{font-size:12px;color:var(--muted);line-height:1.5}.tag{font-size:11px;border:1px solid var(--line);padding:4px 8px;border-radius:99px;color:var(--muted)}.notice{background:#211e16;border:1px solid #594321;padding:12px 14px;border-radius:12px;color:#e7c991;font-size:12px;line-height:1.5}.error{color:var(--red)}.footer{margin-top:28px;color:var(--muted);font-size:12px;line-height:1.6}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:span 2}h1{font-size:26px}.metric{font-size:21px}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.wide{grid-column:span 1}.lookup{flex-direction:column}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">⛏ MinePilot <b>BTC</b></div><div class="sub" style="font-size:12px">Bitcoin mining monitor</div></div><div class="pill" id="connection">Connecting to live data…</div></header>
+<h1>Your mining overview</h1><div class="sub">Public Bitcoin pool and network information, with optional SoloPool miner lookup.</div>
+<div class="section row"><h2>Milestone 1 · Pool statistics</h2><button class="btn secondary" id="refresh">Refresh data</button></div>
+<div class="grid">
+<div class="card"><div class="label">SoloPool BTC hashrate</div><div class="metric" id="poolHash">—</div><div class="small">Pool-wide, not your personal hashrate</div></div>
+<div class="card"><div class="label">Active miners</div><div class="metric" id="miners">—</div></div>
+<div class="card"><div class="label">Pool fee</div><div class="metric" id="fee">—</div></div>
+<div class="card"><div class="label">Blocks found</div><div class="metric" id="blocksFound">—</div></div>
+</div>
+<div class="section"><h2>Milestone 2 · Bitcoin network</h2><div class="grid">
+<div class="card"><div class="label">Network hashrate</div><div class="metric" id="networkHash">—</div></div>
+<div class="card"><div class="label">Difficulty</div><div class="metric" id="difficulty">—</div></div>
+<div class="card"><div class="label">Block height</div><div class="metric" id="height">—</div></div>
+<div class="card"><div class="label">Block subsidy</div><div class="metric" id="reward">—</div></div>
+</div></div>
+<div class="section"><h2>Recent SoloPool BTC blocks</h2><div class="card"><div id="blockTable" class="small">Loading block history…</div></div></div>
+<div class="section"><h2>Milestone 3 · Look up an individual miner</h2><div class="card">
+<div class="small">Enter a Bitcoin payout address that has mined through SoloPool BTC. This lookup does not require a SoloPool login. A public address is still privacy-sensitive; only enter an address you are comfortable querying.</div>
+<form class="lookup" id="minerForm"><input class="input" id="address" maxlength="128" autocomplete="off" placeholder="Bitcoin payout address (bc1…, 1…, or 3…)" aria-label="Bitcoin payout address"><button class="btn" type="submit">Look up miner</button></form>
+<div id="minerStatus" class="status">No address searched yet.</div><div id="minerResult"></div>
+</div></div>
+<div class="section"><div class="notice"><b>Important:</b> This is a live-data MVP, not a mining service. It does not mine Bitcoin, hold funds, estimate guaranteed earnings, or connect to every mining pool. Personal miner results only exist if the address has activity on SoloPool BTC. No customer accounts, subscriptions, or payment processing are included yet.</div></div>
+<div class="footer">Data sources: <a href="https://solopool.eu/api-docs" target="_blank" rel="noopener">SoloPool public API documentation</a> and <a href="https://mempool.space/docs/api/rest" target="_blank" rel="noopener">mempool.space API documentation</a>. Requests are made from this browser and subject to provider availability, rate limits, and browser access policies. Last updated: <span id="updated">—</span>.</div>
+</main>
+<script>
+const SOLO='https://solopool.eu/api/v1/btc';
+const MEM='https://mempool.space/api';
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+async function getJSON(url){const r=await fetch(url,{headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function put(id,v){$(id).textContent=(v===undefined||v===null||v==='')?'—':v}
+function renderBlocks(rows){if(!Array.isArray(rows)||!rows.length){$('blockTable').textContent='No recent blocks were returned.';return}
+$('blockTable').innerHTML='<table><thead><tr><th>Height</th><th>Found (UTC)</th><th>Reward</th><th>Pool luck</th></tr></thead><tbody>'+rows.slice(0,8).map(b=>`<tr><td>${b.height??'—'}</td><td>${b.found_at?new Date(b.found_at).toLocaleString():'—'}</td><td>${b.reward??'—'} BTC</td><td>${b.luck??'—'}</td></tr>`).join('')+'</tbody></table>'}
+async function loadPublic(){const status=$('connection');status.textContent='Loading live sources…';status.className='pill';
+const results=await Promise.allSettled([getJSON(SOLO+'?blocks=8&miners=5'),getJSON(MEM+'/v1/mining/hashrate/1w')]);
+if(results[0].status==='fulfilled'){const d=results[0].value,s=d.stats||{},n=d.network||{};put('poolHash',s.hashrate);put('miners',s.miners);put('fee',s.fee);put('blocksFound',s.blocks_found);put('networkHash',n.hashrate);put('difficulty',n.difficulty?Number(n.difficulty).toExponential(2):'—');put('height',n.height);put('reward',n.block_reward!==undefined?n.block_reward+' BTC':'—');renderBlocks(d.blocks||[])}
+else{$('blockTable').textContent='SoloPool data could not be loaded: '+results[0].reason.message;status.className='pill bad'}
+if(results[1].status==='fulfilled'){const d=results[1].value;if(!($('networkHash').textContent&&$('networkHash').textContent!=='—'))put('networkHash',d.currentHashrate?fmt(d.currentHashrate/1e18)+' EH/s':'See network API');if(!($('difficulty').textContent&&$('difficulty').textContent!=='—'))put('difficulty',d.currentDifficulty?Number(d.currentDifficulty).toExponential(2):'—')}
+status.textContent=results[0].status==='fulfilled'?'Live API connected':'Pool API unavailable';status.className='pill '+(results[0].status==='fulfilled'?'good':'bad');$('updated').textContent=new Date().toLocaleString()}
+$('refresh').addEventListener('click',loadPublic);
+$('minerForm').addEventListener('submit',async e=>{e.preventDefault();const a=$('address').value.trim();$('minerResult').innerHTML='';if(!/^(bc1|[13])[a-zA-Z0-9]{20,}$/.test(a)){$('minerStatus').textContent='Enter a Bitcoin mainnet address beginning with bc1, 1, or 3.';$('minerStatus').className='status bad';return}
+$('minerStatus').textContent='Looking up this address on SoloPool BTC…';$('minerStatus').className='status';
+try{const d=await getJSON(SOLO+'/miner/'+encodeURIComponent(a));$('minerStatus').textContent='Miner found on SoloPool BTC.';$('minerStatus').className='status good';
+const workers=Array.isArray(d.workers)?d.workers:[];$('minerResult').innerHTML=`<div class="grid" style="margin-top:14px"><div class="card"><div class="label">Current hashrate</div><div class="metric">${d.hashrate??'—'}</div></div><div class="card"><div class="label">24-hour hashrate</div><div class="metric">${d.hashrate_24h??'—'}</div></div><div class="card"><div class="label">Valid shares</div><div class="metric">${d.shares_valid===undefined?'—':fmt(d.shares_valid)}</div></div><div class="card"><div class="label">Invalid shares</div><div class="metric">${d.shares_invalid===undefined?'—':fmt(d.shares_invalid)}</div></div><div class="card"><div class="label">Blocks found</div><div class="metric">${d.blocks_found??'—'}</div></div><div class="card"><div class="label">Pool luck</div><div class="metric">${d.luck??'—'}</div></div><div class="card wide"><div class="label">Last share</div><div style="margin-top:7px">${d.last_share?new Date(d.last_share*1000).toLocaleString()+' (local time)':'—'}</div></div><div class="card wide"><div class="label">Connected since</div><div style="margin-top:7px">${d.connected_since?new Date(d.connected_since*1000).toLocaleString():'—'}</div></div></div><div class="card" style="margin-top:12px"><b>Workers (${workers.length})</b>${workers.length?'<table><thead><tr><th>Name</th><th>Hashrate</th><th>Status</th></tr></thead><tbody>'+workers.map(w=>`<tr><td>${String(w.name??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</td><td>${w.hashrate??'—'}</td><td>${w.status??'—'}</td></tr>`).join('')+'</tbody></table>':'<p class="small">No worker details returned.</p>'}</div>`}
+catch(err){$('minerStatus').textContent=err.message.includes('404')?'No miner found for this address on SoloPool BTC. It may not have mined on this pool.':('Lookup failed: '+err.message);$('minerStatus').className='status bad'}})
+loadPublic();
+</script></body></html>
